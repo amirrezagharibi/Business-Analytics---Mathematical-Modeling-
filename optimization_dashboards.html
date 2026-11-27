@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Optimization for business decisions | Two cases</title>
+<style>
+
+:root{--ink:#172d3b;--muted:#5d6b72;--blue:#376d9a;--teal:#1d8277;--orange:#bb742f;--purple:#8359a1;--red:#ad3f47;--line:#dce4e5;--bg:#f3f6f5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #9a70bd;outline-offset:3px}
+header{background:#172d3b;color:#fff;padding:28px max(25px,calc((100vw - 1320px)/2)) 24px}
+header .eyebrow{text-transform:uppercase;letter-spacing:.17em;font-size:12px;color:#b8d4d0}
+h1{font-size:clamp(27px,3vw,40px);line-height:1.13;letter-spacing:-.03em;margin:10px 0 10px}
+header p{max-width:880px;color:#d9e4e7;margin:0;font-size:17px}
+main{max-width:1370px;margin:auto;padding:22px 25px 40px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.tabs button{border:1px solid var(--line);border-radius:9px;padding:11px 16px;background:#fff;color:var(--ink);font-weight:600;font-size:15px}
+.tabs button.active{background:var(--teal);border-color:var(--teal);color:#fff}
+.tabs button span{opacity:.7;margin-right:7px}
+.scene{display:none}.scene.active{display:block}
+.scene-title{display:flex;justify-content:space-between;align-items:start;gap:25px;margin-bottom:18px}
+.scene-title h2{font-size:25px;line-height:1.2;margin:0 0 6px}
+.scene-title p{margin:0;color:var(--muted);max-width:900px}
+.reset{white-space:nowrap;background:none;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:22px}
+.panel h3{font-size:17px;margin:0 0 16px}
+.control{margin:0 0 20px}
+.control label{display:flex;justify-content:space-between;font-weight:600;font-size:14px;gap:12px}
+.control output{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:700}
+.control input[type=range]{display:block;width:100%;margin:10px 0 2px;accent-color:var(--teal)}
+.subtle{font-size:12px;color:var(--muted)}
+.button-row{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 18px}
+.small-button{border:1px solid var(--line);background:#f7f9f9;border-radius:7px;color:var(--ink);font-size:13px;padding:7px 10px}
+.small-button.active{background:var(--teal);border-color:var(--teal);color:#fff}
+.primary{background:var(--teal);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:600}
+.model{font-size:14px;line-height:1.8;background:#f3f6f5;border-radius:8px;padding:13px;margin-top:16px}
+.model strong{display:block;margin-bottom:4px}
+.formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px}
+.plot-panel{padding:16px 22px 20px;min-width:0}
+.plot{width:100%;display:block;aspect-ratio:800/470}
+.chart{width:100%;display:block;aspect-ratio:800/330}
+.legend{display:flex;flex-wrap:wrap;gap:9px 18px;font-size:12px;color:var(--muted);margin:2px 0 12px}
+.legend i{display:inline-block;width:16px;height:4px;vertical-align:middle;margin-right:5px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.metric{border:1px solid var(--line);padding:12px 14px;border-radius:9px}
+.metric small{display:block;color:var(--muted);font-size:12px}
+.metric b{font-size:25px;line-height:1.5;font-variant-numeric:tabular-nums}
+.metric b.up{color:var(--teal)}.metric b.down{color:var(--red)}
+.status{font-weight:700;font-size:15px;margin:2px 0 14px}
+.status.good{color:var(--teal)}.status.bad{color:var(--red)}
+.resource{margin:12px 0}
+.resource .label{display:flex;justify-content:space-between;gap:15px;font-size:13px;margin-bottom:6px}
+.track{height:8px;border-radius:9px;background:#ecf0f1;overflow:hidden}
+.track span{display:block;height:100%;border-radius:9px;background:var(--teal);transition:width .15s}
+.insight{margin:16px 0 0;font-size:15px;line-height:1.6}
+.note{font-size:12px;color:var(--muted);margin:14px 0 0}
+.choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}
+.choice{border:1px solid var(--line);border-radius:10px;padding:15px}
+.choice.best{border:2px solid var(--teal);background:#f0faf7;padding:14px}
+.choice small{color:var(--muted);display:block}
+.choice b{display:block;font-size:27px}
+.choice p{font-size:13px;margin:4px 0}
+.minute-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 6px}
+.minute{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:#fbfcfc}
+.minute small{display:block;color:var(--muted);font-size:12px}
+.minute b{font-size:22px;color:var(--teal)}
+.sub-title{font-size:16px;font-weight:700;margin:22px 0 4px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.case-table{border-collapse:collapse;width:100%;font-size:16px}
+.case-table th{background:#243e4d;color:#fff;text-align:left;font-weight:650}
+.case-table th,.case-table td{padding:12px 14px;border:1px solid var(--line)}
+.case-table td:not(:first-child),.case-table th:not(:first-child){text-align:center}
+.case-table tbody tr:nth-child(odd){background:#f2f7f6}
+.questions{margin:0;padding-left:22px}.questions li{font-size:17px;padding:4px 0 10px}
+.math-row{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.math-row:last-child{border-bottom:0}
+.math-row small{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.math-row span{font-size:22px}.math-row.obj span{color:var(--teal);font-weight:700}
+var{font-family:Georgia,"Times New Roman",serif}
+footer{max-width:1320px;margin:0 auto;padding:0 25px 24px;font-size:12px;color:var(--muted)}
+@media(max-width:900px){.layout{grid-template-columns:270px minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}}
+@media(max-width:680px){header{padding:22px 18px}main{padding:16px 12px}.layout,.minute-grid,.choice-grid{grid-template-columns:1fr}.tabs button{padding:8px 10px;font-size:13px}.math-row{grid-template-columns:1fr}}
+@media print{header{background:#fff;color:#172d3b}header p{color:#5d6b72}.tabs,.reset,button{display:none!important}.scene{display:block!important;break-before:page}.scene:first-of-type{break-before:auto}body{background:#fff}}
+
+#bakery button, #bakery input{font:inherit}
+#bakery button{cursor:pointer}
+#bakery button:focus-visible, #bakery input:focus-visible{outline:3px solid #9a70bd;outline-offset:3px}
+#bakery .layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px}
+#bakery .panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:22px}
+#bakery .panel h3{font-size:17px;margin:0 0 14px}
+#bakery .control label{display:flex;justify-content:space-between;font-weight:600;font-size:14px;gap:12px}
+#bakery .control output{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:700}
+#bakery input[type=range]{display:block;width:100%;margin:12px 0 4px;accent-color:var(--teal)}
+#bakery .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+#bakery .button-row{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 18px}
+#bakery .small-button{border:1px solid var(--line);background:#f7f9f9;border-radius:7px;color:var(--ink);font-size:13px;padding:7px 10px}
+#bakery .price{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:16px}
+#bakery .price small{display:block;color:var(--muted);font-size:12px}
+#bakery .price b{font-size:22px;font-variant-numeric:tabular-nums}
+#bakery .model{font-size:14px;line-height:1.85;background:#f3f6f5;border-radius:8px;padding:13px}
+#bakery .model strong{display:block;margin-bottom:4px}
+#bakery .formula{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px}
+#bakery .note{font-size:12px;color:var(--muted);margin:14px 0 0}
+#bakery .metrics{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:10px;margin-bottom:16px}
+#bakery .metric{border:1px solid var(--line);padding:12px 14px;border-radius:9px}
+#bakery .metric small{display:block;color:var(--muted);font-size:12px}
+#bakery .metric b{font-size:24px;line-height:1.45;font-variant-numeric:tabular-nums}
+#bakery .metric.plan b{color:var(--teal)}
+#bakery .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}
+#bakery table{border-collapse:collapse;width:100%;font-size:15px}
+#bakery th{background:#243e4d;color:#fff;text-align:left;font-weight:650;padding:9px 12px}
+#bakery td{padding:9px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+#bakery td:not(:first-child), #bakery th:not(:first-child){text-align:center}
+#bakery tr:nth-child(even) td{background:#f2f7f6}
+#bakery td.full{color:var(--red);font-weight:700}
+#bakery .sub{font-size:15px;font-weight:700;margin:20px 0 6px}
+#bakery svg{width:100%;display:block}
+#bakery .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted);margin:4px 0 0}
+#bakery .legend i{display:inline-block;width:14px;height:4px;vertical-align:middle;margin-right:5px}
+#bakery .insight{font-size:15px;line-height:1.6;margin:16px 0 0;padding:14px 16px;background:#f0faf7;border-radius:10px}
+@media(max-width:1000px){#bakery .two{grid-template-columns:1fr}#bakery .metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){#bakery .layout{grid-template-columns:1fr}}
+
+.chooser{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:0 0 26px}
+.case{display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:center;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px;color:var(--ink);transition:box-shadow .15s,border-color .15s}
+.case:hover{box-shadow:0 4px 18px rgba(23,45,59,.08)}
+.case.active{border:2px solid var(--teal);padding:17px 21px;background:#f0faf7}
+.case svg{width:100%;height:auto;display:block}
+.case .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.case h2{font-size:24px;margin:4px 0 6px;letter-spacing:-.02em}
+.case p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.case .go{font-weight:700;color:var(--teal);font-size:14px}
+.case.active .go::after{content:" ✓ open"}
+.problem{display:none}.problem.active{display:block}
+.problem-head{display:flex;align-items:baseline;gap:14px;margin:0 0 14px;border-top:1px solid var(--line);padding-top:22px}
+.problem-head h2{font-size:28px;margin:0;letter-spacing:-.02em}.problem-head span{color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:30px 0 10px;font-size:15px}
+.bscene{display:none}.bscene.active{display:block}
+.bk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+#bakery .bk-data th:first-child,#bakery .bk-data td:first-child{text-align:left}
+#bakery .bk-data tr.em td{font-weight:700}
+.bk-model div{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.bk-model div:last-child{border-bottom:0}
+.bk-model small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.bk-model span{font-size:19px}.bk-model .obj span{color:var(--teal);font-weight:650}
+.bk-model var,#bakery var{font-family:Georgia,"Times New Roman",serif}
+@media(max-width:900px){.chooser,.bk-grid{grid-template-columns:1fr}.case{grid-template-columns:170px 1fr}}
+@media(max-width:560px){.case{grid-template-columns:1fr}.bk-model div{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Business analytics · Mathematical optimization</div><h1>Optimization for business decisions</h1><p>Two cases: plan production in a catering kitchen, and balance cost and CO₂ in a bakery supply chain. Choose a problem to open it.</p></header>
+<main>
+<div class="chooser" role="tablist" aria-label="Choose a problem">
+ <button class="case" id="case-catering" role="tab" aria-selected="false" onclick="openProblem('catering')"><svg viewBox="0 0 260 150" aria-hidden="true"><g stroke="#8da9ad" stroke-width="2" fill="none"><path d="M88 38 L172 38"/><path d="M88 44 C130 60,130 100,172 108"/><path d="M88 106 C130 90,130 52,172 42"/><path d="M88 112 L172 112"/></g>
+<rect x="8" y="20" width="80" height="36" rx="8" fill="#e7f2ef" stroke="#1d8277"/><text x="48" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#172d3b">Standard</text><text x="48" y="50" text-anchor="middle" font-size="10" fill="#5d6b72">€6 a box</text>
+<rect x="8" y="94" width="80" height="36" rx="8" fill="#f4e7dc" stroke="#bb742f"/><text x="48" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#172d3b">Premium</text><text x="48" y="124" text-anchor="middle" font-size="10" fill="#5d6b72">€9 a box</text>
+<rect x="172" y="20" width="80" height="36" rx="8" fill="#eef3f8" stroke="#376d9a"/><text x="212" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#172d3b">Preparation</text><text x="212" y="50" text-anchor="middle" font-size="10" fill="#5d6b72">240 min</text>
+<rect x="172" y="94" width="80" height="36" rx="8" fill="#eef3f8" stroke="#376d9a"/><text x="212" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#172d3b">Packing</text><text x="212" y="124" text-anchor="middle" font-size="10" fill="#5d6b72">100 min</text>
+<text x="130" y="147" text-anchor="middle" font-size="10" fill="#5d6b72">every box uses both kitchen limits</text></svg><div><div class="kicker">Problem 1 · Production</div><h2>Catering decisions</h2><p>How many standard and premium lunch boxes? Should we buy extra kitchen time?</p><span class="go">4 tabs: problem, plan, sensitivity, extra capacity</span></div></button>
+ <button class="case" id="case-bakery" role="tab" aria-selected="false" onclick="openProblem('bakery')"><svg viewBox="0 0 260 150" aria-hidden="true"><g stroke="#8da9ad" stroke-width="2" fill="none"><path d="M88 38 L172 38"/><path d="M88 44 C130 60,130 100,172 108"/><path d="M88 106 C130 90,130 52,172 42"/><path d="M88 112 L172 112"/></g>
+<rect x="8" y="20" width="80" height="36" rx="8" fill="#f4e7dc" stroke="#bb742f"/><text x="48" y="43" text-anchor="middle" font-size="12" font-weight="700" fill="#172d3b">Old</text>
+<rect x="8" y="94" width="80" height="36" rx="8" fill="#e7f2ef" stroke="#1d8277"/><text x="48" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="#172d3b">Green</text>
+<rect x="172" y="20" width="80" height="36" rx="8" fill="#eef3f8" stroke="#376d9a"/><text x="212" y="43" text-anchor="middle" font-size="12" font-weight="700" fill="#172d3b">Dublin</text>
+<rect x="172" y="94" width="80" height="36" rx="8" fill="#eef3f8" stroke="#376d9a"/><text x="212" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="#172d3b">Cork</text>
+<text x="130" y="147" text-anchor="middle" font-size="10" fill="#5d6b72">cost € vs CO₂ kg on every route</text></svg><div><div class="kicker">Problem 2 · Supply chain</div><h2>Bakery: cost vs CO₂</h2><p>Which bakery should supply Dublin and Cork when both cost and CO₂ matter?</p><span class="go">2 tabs: problem and network, weights</span></div></button>
+</div>
+<p class="empty" id="emptyHint">Select a problem above to see its dashboard.</p>
+
+<section class="problem" id="catering">
+<div class="problem-head"><h2>Catering decisions</h2><span>Production plan and capacity recommendation</span></div>
+<nav class="tabs" id="cTabs" aria-label="Catering sections">
+<button class="active" data-scene="0" onclick="setScene(0)"><span>1</span>The problem</button>
+<button data-scene="1" onclick="setScene(1)"><span>2</span>Make a plan</button>
+<button data-scene="2" onclick="setScene(2)"><span>3</span>Best plan and sensitivity</button>
+<button data-scene="3" onclick="setScene(3)"><span>4</span>Buy extra capacity?</button>
+</nav>
+
+<!-- 1. Problem -->
+<section class="scene active" id="scene0">
+<div class="scene-title"><div><h2>The problem from management</h2><p>A caterer makes standard and premium lunch boxes. Kitchen time is limited.</p></div></div>
+<div class="panel" style="margin-bottom:20px"><h3>Management asks</h3>
+<ol class="questions">
+<li><strong>Plan:</strong> How many standard and premium boxes should we make to earn the most each day?</li>
+<li><strong>Sensitivity:</strong> How does profit change if capacity or box contributions change?</li>
+<li><strong>Extra capacity:</strong> Should we pay €80 for 90 extra preparation minutes? What is the most we should pay?</li>
+</ol></div>
+<div class="two-col">
+<div class="panel"><h3>Daily data</h3>
+<table class="case-table"><thead><tr><th>Per box</th><th>Standard</th><th>Premium</th><th>Available / day</th></tr></thead>
+<tbody><tr><td>Contribution</td><td>€6</td><td>€9</td><td>—</td></tr><tr><td>Preparation</td><td>3 min</td><td>6 min</td><td>240 min</td></tr><tr><td>Packing</td><td>2 min</td><td>1 min</td><td>100 min</td></tr></tbody></table>
+<p class="note">Contribution = price minus food and packaging cost. Assume every box made is sold.<br>Optional extra block: +90 preparation minutes for €80.</p></div>
+<div class="panel"><h3>The same problem as a model</h3>
+<div class="math-row"><small>We decide</small><span><var>s</var> = standard boxes, <var>p</var> = premium boxes</span></div>
+<div class="math-row obj"><small>Maximise profit</small><span>6<var>s</var> + 9<var>p</var></span></div>
+<div class="math-row"><small>Preparation limit</small><span>3<var>s</var> + 6<var>p</var> ≤ 240</span></div>
+<div class="math-row"><small>Packing limit</small><span>2<var>s</var> + <var>p</var> ≤ 100</span></div>
+<div class="math-row"><small>No negatives</small><span><var>s</var>, <var>p</var> ≥ 0</span></div>
+<div style="margin-top:18px"><button class="primary" onclick="setScene(1)">Try your own plan →</button></div></div>
+</div>
+</section>
+
+<!-- 2. Make a plan -->
+<section class="scene" id="scene1">
+<div class="scene-title"><div><h2>Make your own production plan</h2><p>Move the sliders. A plan is feasible only if it fits both kitchen limits.</p></div><button class="reset" onclick="resetScene(1)">Reset</button></div>
+<div class="layout"><aside class="panel">
+<h3>Today's production</h3>
+<div class="control"><label for="manualS">Standard boxes <output id="manualSVal"></output></label><input id="manualS" type="range" min="0" max="80" value="30" oninput="state.s=+this.value;drawManual()"></div>
+<div class="control"><label for="manualP">Premium boxes <output id="manualPVal"></output></label><input id="manualP" type="range" min="0" max="80" value="25" oninput="state.p=+this.value;drawManual()"></div>
+<div class="button-row"><button class="small-button" onclick="setGuess(50,0)">Standard only</button><button class="small-button" onclick="setGuess(0,40)">Premium only</button><button class="small-button" onclick="setGuess(40,30)">Too ambitious</button></div>
+<div id="manualStatus" class="status" aria-live="polite"></div><div id="manualResources"></div>
+<button class="primary" id="revealButton" style="margin-top:10px" onclick="state.reveal=!state.reveal;drawManual()">Reveal best plan</button>
+</aside><div class="panel plot-panel">
+<div class="metrics" style="grid-template-columns:repeat(3,1fr)"><div class="metric"><small>Your daily profit</small><b id="manualValue"></b></div><div class="metric"><small>Preparation available</small><b>240 <span style="font-size:13px">min</span></b></div><div class="metric"><small>Packing available</small><b>100 <span style="font-size:13px">min</span></b></div></div>
+<svg id="manualPlot" class="plot" viewBox="0 0 800 470" role="img" aria-label="Feasible production plans and your plan"></svg>
+<div class="legend"><span><i style="background:#b8ddd9"></i>Feasible plans</span><span><i style="background:var(--orange)"></i>Preparation limit</span><span><i style="background:var(--blue)"></i>Packing limit</span><span><i style="background:var(--red)"></i>Your plan</span></div>
+<p class="insight" id="manualInsight"></p></div></div>
+</section>
+
+<!-- 3. Best plan and sensitivity -->
+<section class="scene" id="scene2">
+<div class="scene-title"><div><h2>Best plan and sensitivity analysis</h2><p>Change one input at a time and watch the best plan and daily profit respond. Base case: €420 per day.</p></div><button class="reset" onclick="resetScene(2)">Reset to base</button></div>
+<div class="layout"><aside class="panel"><h3>Change capacity</h3>
+<div class="control"><label for="lpPrep">Preparation minutes <output id="lpPrepVal"></output></label><input id="lpPrep" type="range" min="120" max="480" step="10" value="240" oninput="state.B=+this.value;drawLP()"></div>
+<div class="control"><label for="lpPack">Packing minutes <output id="lpPackVal"></output></label><input id="lpPack" type="range" min="60" max="160" step="5" value="100" oninput="state.K=+this.value;drawLP()"></div>
+<h3 style="margin-top:6px">Change contribution per box</h3>
+<div class="control"><label for="lpCs">Standard box <output id="lpCsVal"></output></label><input id="lpCs" type="range" min="2" max="12" step=".5" value="6" oninput="state.cs=+this.value;drawLP()"></div>
+<div class="control"><label for="lpCp">Premium box <output id="lpCpVal"></output></label><input id="lpCp" type="range" min="3" max="15" step=".5" value="9" oninput="state.cp=+this.value;drawLP()"></div>
+<div class="model"><strong>Model being solved</strong><div class="formula" id="lpFormula"></div></div>
+<p class="note">As in notebook section 2, fractional boxes are allowed here.</p>
+</aside><div class="panel plot-panel">
+<div class="metrics"><div class="metric"><small>Standard boxes</small><b id="lpS"></b></div><div class="metric"><small>Premium boxes</small><b id="lpP"></b></div><div class="metric"><small>Best daily profit</small><b id="lpValue"></b></div><div class="metric"><small>Change vs base (€420)</small><b id="lpChange"></b></div></div>
+<svg id="lpPlot" class="plot" viewBox="0 0 800 470" role="img" aria-label="Feasible plans and the best plan"></svg>
+<div class="legend"><span><i style="background:#b8ddd9"></i>Feasible plans</span><span><i style="background:var(--orange)"></i>Preparation limit</span><span><i style="background:var(--blue)"></i>Packing limit</span><span><i style="background:var(--purple)"></i>Same-profit line through the best plan</span></div>
+<div id="lpResources"></div>
+<div class="minute-grid"><div class="minute"><small>One more preparation minute is worth</small><b id="prepMinute"></b></div><div class="minute"><small>One more packing minute is worth</small><b id="packMinute"></b></div></div>
+<p class="insight" id="lpInsight"></p>
+<div class="sub-title">How daily profit responds to one input</div>
+<div class="button-row" id="sensButtons"></div>
+<svg id="sensChart" class="chart" viewBox="0 0 800 330" role="img" aria-label="Best daily profit as one input changes"></svg>
+<p class="note" id="sensNote"></p>
+</div></div>
+</section>
+
+<!-- 4. Extra capacity -->
+<section class="scene" id="scene3">
+<div class="scene-title"><div><h2>Should we buy extra preparation time?</h2><p>Compare the best plan without and with the extra block, after paying its fee. Whole boxes only, as in notebook section 3.</p></div><button class="reset" onclick="resetScene(3)">Reset</button></div>
+<div class="layout"><aside class="panel"><h3>The offer</h3>
+<div class="control"><label for="extraFee">Block fee <output id="extraFeeVal"></output></label><input id="extraFee" type="range" min="0" max="200" step="5" value="80" oninput="state.fee=+this.value;drawShift()"></div>
+<div class="control"><label for="extraMin">Extra preparation minutes <output id="extraMinVal"></output></label><input id="extraMin" type="range" min="30" max="180" step="10" value="90" oninput="state.block=+this.value;drawShift()"></div>
+<div id="shiftDecision" class="status good" aria-live="polite"></div><div id="shiftResources"></div>
+<div class="model"><strong>Model with a yes/no decision z</strong><div class="formula" id="shiftFormula"></div></div>
+<p class="note">z = 1 means book the block, z = 0 means do not book.</p>
+</aside><div class="panel plot-panel">
+<div class="choice-grid"><div class="choice" id="noChoice"><small>Without extra time</small><b id="noValue"></b><p id="noPlan"></p></div><div class="choice" id="yesChoice"><small>With extra time, after fee</small><b id="yesValue"></b><p id="yesPlan"></p></div></div>
+<p class="insight" id="shiftInsight" style="margin:0 0 6px"></p>
+<div class="sub-title">Highest fee worth paying</div>
+<svg id="feeChart" class="chart" viewBox="0 0 800 330" role="img" aria-label="Net daily profit with and without the block as the fee changes"></svg>
+<div class="legend"><span><i style="background:var(--teal)"></i>With block: profit − fee</span><span><i style="background:var(--blue)"></i>Without block</span><span><i style="background:var(--red)"></i>Current fee</span></div>
+<div class="sub-title">What the extra time makes possible</div>
+<svg id="shiftPlot" class="plot" viewBox="0 0 800 470" role="img" aria-label="Plans possible with and without extra preparation time"></svg>
+<div class="legend"><span><i style="background:#eacba9"></i>Only possible with extra time</span><span><i style="background:#b8ddd9"></i>Possible today</span><span><i style="background:var(--red)"></i>Chosen whole-box plan</span></div>
+</div></div>
+</section>
+</section>
+
+<section class="problem" id="bakery">
+<div class="problem-head"><h2>Bakery supply chain</h2><span>Two objectives: cost and CO₂</span></div>
+<nav class="tabs" id="bTabs" aria-label="Bakery sections"><button class="active" data-bscene="0" onclick="setBScene(0)"><span>1</span>Problem and network</button><button data-bscene="1" onclick="setBScene(1)"><span>2</span>Weights and trade-off</button></nav>
+
+<section class="bscene active" id="bscene0">
+<div class="scene-title"><div><h2>Two bakeries, two stores</h2><p>Each morning the bakeries deliver bread crates to Dublin and Cork. Management cares about cost and CO₂.</p></div></div>
+<div class="bk-grid">
+ <div class="panel"><h3>Daily data</h3>
+  <table class="bk-data"><thead><tr><th>Cost per crate</th><th>Dublin</th><th>Cork</th><th>Capacity</th></tr></thead>
+  <tbody><tr><td>Old bakery (gas ovens)</td><td>€5</td><td>€5</td><td>300</td></tr><tr><td>Green bakery (electric ovens)</td><td>€6</td><td>€9</td><td>350</td></tr><tr class="em"><td>Demand (crates)</td><td>300</td><td>200</td><td>—</td></tr></tbody></table>
+  <table class="bk-data" style="margin-top:14px"><thead><tr><th>CO₂ per crate</th><th>Dublin</th><th>Cork</th></tr></thead>
+  <tbody><tr><td>Old bakery</td><td>10 kg</td><td>7 kg</td></tr><tr><td>Green bakery</td><td>3 kg</td><td>6 kg</td></tr></tbody></table>
+  <p class="note">Cost includes baking and delivery. Capacity and demand are crates per day.</p></div>
+ <div class="panel"><h3>Supply network</h3>
+  <svg viewBox="0 0 560 330" role="img" aria-label="Network from the Old and Green bakeries to Dublin and Cork, with cost and CO2 per crate on each route">
+   <defs><marker id="bk-arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#bb742f"/></marker><marker id="bk-arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1d8277"/></marker></defs>
+   <g stroke-width="2.4" fill="none">
+    <path d="M190 85 L370 85" stroke="#bb742f" marker-end="url(#bk-arrO)"/><path d="M190 95 C280 120,290 220,370 240" stroke="#bb742f" marker-end="url(#bk-arrO)"/>
+    <path d="M190 235 C280 210,290 110,370 95" stroke="#1d8277" marker-end="url(#bk-arrG)"/><path d="M190 245 L370 245" stroke="#1d8277" marker-end="url(#bk-arrG)"/></g>
+   <g font-size="13" font-weight="600" text-anchor="middle">
+    <text x="280" y="74" fill="#bb742f">€5 · 10 kg</text><text x="222" y="140" fill="#bb742f">€5 · 7 kg</text><text x="222" y="204" fill="#1d8277">€6 · 3 kg</text><text x="280" y="268" fill="#1d8277">€9 · 6 kg</text></g>
+   <rect x="20" y="55" width="170" height="64" rx="10" fill="#f4e7dc" stroke="#bb742f"/><text x="105" y="83" text-anchor="middle" font-size="16" font-weight="700" fill="#172d3b">Old bakery</text><text x="105" y="104" text-anchor="middle" font-size="12" fill="#5d6b72">gas · max 300 crates</text>
+   <rect x="20" y="210" width="170" height="64" rx="10" fill="#e7f2ef" stroke="#1d8277"/><text x="105" y="238" text-anchor="middle" font-size="16" font-weight="700" fill="#172d3b">Green bakery</text><text x="105" y="259" text-anchor="middle" font-size="12" fill="#5d6b72">electric · max 350 crates</text>
+   <rect x="372" y="55" width="168" height="64" rx="10" fill="#eef3f8" stroke="#376d9a"/><text x="456" y="83" text-anchor="middle" font-size="16" font-weight="700" fill="#172d3b">Dublin</text><text x="456" y="104" text-anchor="middle" font-size="12" fill="#5d6b72">needs 300 crates</text>
+   <rect x="372" y="210" width="168" height="64" rx="10" fill="#eef3f8" stroke="#376d9a"/><text x="456" y="238" text-anchor="middle" font-size="16" font-weight="700" fill="#172d3b">Cork</text><text x="456" y="259" text-anchor="middle" font-size="12" fill="#5d6b72">needs 200 crates</text>
+   <text x="280" y="318" text-anchor="middle" font-size="12" fill="#5d6b72">Each route: cost per crate · CO₂ per crate</text>
+  </svg></div>
+</div>
+<div class="panel" style="margin-top:20px"><h3>The model with two objectives</h3>
+ <div class="bk-model">
+  <div><small>We decide</small><span><var>x</var><sub>OD</sub>, <var>x</var><sub>OC</sub>, <var>x</var><sub>GD</sub>, <var>x</var><sub>GC</sub> ≥ 0 &nbsp;(crates from Old/Green to Dublin/Cork)</span></div>
+  <div class="obj"><small>Objective 1 · cost</small><span>min <var>Z</var><sub>1</sub> = 5<var>x</var><sub>OD</sub> + 5<var>x</var><sub>OC</sub> + 6<var>x</var><sub>GD</sub> + 9<var>x</var><sub>GC</sub></span></div>
+  <div class="obj"><small>Objective 2 · CO₂</small><span>min <var>Z</var><sub>2</sub> = 10<var>x</var><sub>OD</sub> + 7<var>x</var><sub>OC</sub> + 3<var>x</var><sub>GD</sub> + 6<var>x</var><sub>GC</sub></span></div>
+  <div><small>Bakery capacity</small><span><var>x</var><sub>OD</sub> + <var>x</var><sub>OC</sub> ≤ 300, &nbsp; <var>x</var><sub>GD</sub> + <var>x</var><sub>GC</sub> ≤ 350</span></div>
+  <div><small>Store orders</small><span><var>x</var><sub>OD</sub> + <var>x</var><sub>GD</sub> = 300, &nbsp; <var>x</var><sub>OC</sub> + <var>x</var><sub>GC</sub> = 200</span></div>
+  <div class="obj"><small>Weighted sum</small><span>min <var>w</var>·<var>Z</var><sub>1</sub> + (1 − <var>w</var>)·<var>Z</var><sub>2</sub>, &nbsp; 0 ≤ <var>w</var> ≤ 1</span></div>
+ </div>
+ <div style="margin-top:16px"><button class="primary" onclick="setBScene(1)">Explore the weights →</button></div>
+</div>
+</section>
+<section class="bscene" id="bscene1">
+<div class="scene-title"><div><h2>Cost or CO₂? Choose the weights</h2><p>Move the weight on cost and see which delivery plan is best.</p></div></div>
+<div class="layout">
+<aside class="panel">
+ <h3>How much does each goal matter?</h3>
+ <div class="control"><label for="bk-w">Weight on cost, w <output id="bk-wVal"></output></label>
+  <input id="bk-w" type="range" min="0" max="1" step="0.005" value="0.5" oninput="bk.setW(+this.value)">
+  <div class="scale"><span>CO₂ only</span><span>Cost only</span></div></div>
+ <div class="button-row"><button class="small-button" onclick="bk.setW(1)">Cost only (w = 1)</button><button class="small-button" onclick="bk.setW(0.5)">Equal (w = 0.5)</button><button class="small-button" onclick="bk.setW(0)">CO₂ only (w = 0)</button></div>
+ <div class="price"><small>Weight on CO₂ = 1 − w</small><b id="bk-wCo2"></b></div>
+ <div class="price"><small>Same as a carbon price of (1 − w) / w</small><b id="bk-lambda"></b></div>
+ <div class="model"><strong>Model being solved</strong><div class="formula" id="bk-formula"></div></div>
+ <p class="note">Z₁ = daily cost (€), Z₂ = daily CO₂ (kg). Same rules as before: bakery capacities 300 and 350, orders 300 (Dublin) and 200 (Cork).</p>
+</aside>
+<section class="panel">
+ <div class="metrics"><div class="metric plan"><small>Best plan</small><b id="bk-plan"></b></div><div class="metric"><small>Daily cost</small><b id="bk-cost"></b></div><div class="metric"><small>Daily CO₂</small><b id="bk-co2"></b></div><div class="metric"><small>Compared with cheapest plan</small><b id="bk-vs"></b></div></div>
+ <div class="sub" style="margin-top:4px">Which plan wins for each weight?</div>
+ <svg id="bk-strip" viewBox="0 0 900 132" role="img" aria-label="Weight ranges where each plan is best, with the current weight marked"></svg>
+ <div class="two">
+  <div><div class="sub">Crates per day</div><table id="bk-flows"></table>
+   <p class="insight" id="bk-insight"></p></div>
+  <div><div class="sub">Cost vs CO₂ of the efficient plans</div>
+   <svg id="bk-chart" viewBox="0 0 560 400" role="img" aria-label="Cost and CO2 of each corner plan, the efficient trade-off line, and the weighted objective line touching the best plan"></svg>
+   <div class="legend"><span><i style="background:var(--teal)"></i>Efficient plans (A, B, C)</span><span><i style="background:var(--purple)"></i>Equal-score line for your weights</span></div>
+   <p class="note">The two other corner plans are worse on both cost and CO₂, so no weight ever picks them.</p></div>
+ </div>
+</section>
+</div>
+</section>
+</section>
+</main>
+<footer>Mathematical optimization for business · works offline in any browser</footer>
+<script>
+
+const BASE={s:30,p:25,B:240,K:100,cs:6,cp:9,fee:80,block:90};
+const state={scene:0,reveal:false,sens:'prep',...BASE};
+const $=id=>document.getElementById(id);
+const num=(n,d=1)=>Math.abs(n-Math.round(n))<1e-6?String(Math.round(n)):n.toFixed(d);
+const euros=n=>(n<0?'−€':'€')+num(Math.abs(n),2);
+const eurosSigned=n=>(n>1e-6?'+':'')+euros(n);
+
+function vertices(B,K){
+ const lines=[[1,0,0],[0,1,0],[3,6,B],[2,1,K]];let out=[];
+ for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+  const [a,b,c]=lines[i],[d,e,f]=lines[j],det=a*e-b*d;if(Math.abs(det)<1e-10)continue;
+  const s=(c*e-b*f)/det,p=(a*f-c*d)/det;
+  if(s>=-1e-7&&p>=-1e-7&&3*s+6*p<=B+1e-7&&2*s+p<=K+1e-7&&!out.some(q=>Math.abs(q[0]-s)+Math.abs(q[1]-p)<1e-6))out.push([Math.max(0,s),Math.max(0,p)]);
+ }
+ if(out.length){const cx=out.reduce((a,v)=>a+v[0],0)/out.length,cy=out.reduce((a,v)=>a+v[1],0)/out.length;out.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));}
+ return out;
+}
+function solve(B,K,cs=6,cp=9,whole=false){
+ let pts=vertices(B,K);
+ if(whole){pts=[];for(let s=0;s<=Math.floor(K/2);s++)for(let p=0;p<=K;p++)if(3*s+6*p<=B+1e-7&&2*s+p<=K+1e-7)pts.push([s,p]);}
+ let best={s:0,p:0,value:0};
+ for(const [s,p] of pts){const v=cs*s+cp*p;if(v>best.value+1e-7)best={s,p,value:v};}
+ return best;
+}
+function resourceHTML(s,p,B,K){
+ return [["Preparation",3*s+6*p,B],["Packing",2*s+p,K]].map(([name,used,cap])=>{
+  const spare=cap-used;
+  return `<div class="resource"><div class="label"><span>${name}</span><span>${num(used)} / ${num(cap)} min ${spare>1e-6?'· '+num(spare)+' spare':spare<-1e-6?'· over by '+num(-spare):'· fully used'}</span></div><div class="track"><span style="width:${Math.min(100,100*used/cap)}%;background:${used>cap+1e-6?'var(--red)':'var(--teal)'}"></span></div></div>`;}).join('');
+}
+
+/* Feasible-region plot */
+function plot(id,{B=240,K=100,cs=6,cp=9,point=null,best=null,value=null,whole=false,expanded=null,baseB=240}){
+ const svg=$(id),W=800,H=470,L=62,R=24,T=28,Z=53,drawB=expanded||B;
+ const xmax=Math.ceil(Math.max(55,Math.min(drawB/3,K/2)*1.16,point?point.s*1.12:0)/10)*10;
+ const ymax=Math.ceil(Math.max(45,Math.min(drawB/6,K)*1.2,point?point.p*1.13:0)/10)*10;
+ const X=s=>L+s/xmax*(W-L-R),Y=p=>H-Z-p/ymax*(H-T-Z);
+ const prepLine=(b,col,dash='')=>`<line x1="${X(0)}" y1="${Y(b/6)}" x2="${X(xmax)}" y2="${Y((b-3*xmax)/6)}" stroke="${col}" stroke-width="2.3" ${dash?'stroke-dasharray="'+dash+'"':''}/>`;
+ const region=(b,color,op)=>`<polygon points="${vertices(b,K).map(q=>`${X(q[0])},${Y(q[1])}`).join(' ')}" fill="${color}" opacity="${op}"/>`;
+ let h=`<defs><clipPath id="clip-${id}"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-Z}"/></clipPath></defs>`;
+ for(let i=0;i<=5;i++){const a=xmax*i/5,b=ymax*i/5;h+=`<line x1="${X(a)}" y1="${T}" x2="${X(a)}" y2="${H-Z}" stroke="#edf1f2"/><line x1="${L}" y1="${Y(b)}" x2="${W-R}" y2="${Y(b)}" stroke="#edf1f2"/><text x="${X(a)}" y="${H-Z+22}" text-anchor="middle" fill="#63717a" font-size="13">${num(a)}</text><text x="${L-12}" y="${Y(b)+4}" text-anchor="end" fill="#63717a" font-size="13">${num(b)}</text>`;}
+ h+=`<g clip-path="url(#clip-${id})">`;
+ if(expanded){h+=region(expanded,'#eacba9',.6)+region(baseB,'#b8ddd9',.9)+prepLine(expanded,'#bb742f')+prepLine(baseB,'#bb742f','5,5');}
+ else{h+=region(B,'#b8ddd9',.8)+prepLine(B,'#bb742f');}
+ h+=`<line x1="${X(0)}" y1="${Y(K)}" x2="${X(xmax)}" y2="${Y(K-2*xmax)}" stroke="#376d9a" stroke-width="2.3"/>`;
+ if(whole)for(let s=0;s<=Math.floor(K/2);s++)for(let p=0;p<=K;p++)if(3*s+6*p<=drawB+1e-7&&2*s+p<=K+1e-7)h+=`<circle cx="${X(s)}" cy="${Y(p)}" r="1.4" fill="#1d6661" opacity=".42"/>`;
+ if(value!==null)h+=`<line x1="${X(0)}" y1="${Y(value/cp)}" x2="${X(xmax)}" y2="${Y((value-cs*xmax)/cp)}" stroke="#8359a1" stroke-dasharray="8,5" stroke-width="2.6"/>`;
+ h+='</g>';
+ const marker=(q,label,color,star)=>{if(!q)return '';const x=X(q.s),y=Y(q.p);
+  const mark=star?`<path d="${Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?5:12;return(i?'L':'M')+(x+r*Math.cos(a))+','+(y+r*Math.sin(a));}).join(' ')}Z" fill="${color}" stroke="white" stroke-width="1.3"/>`:`<circle cx="${x}" cy="${y}" r="7" fill="${color}" stroke="white" stroke-width="2"/>`;
+  return mark+`<text x="${Math.min(W-R-150,Math.max(L+8,x+13))}" y="${Math.max(T+15,y-14)}" font-size="15" font-weight="600" fill="${color}">${label} (${num(q.s)}, ${num(q.p)})</text>`;};
+ h+=marker(point,'Your plan','#ad3f47',false)+marker(best,'Best','#ad3f47',true);
+ h+=`<line x1="${L}" y1="${H-Z}" x2="${W-R}" y2="${H-Z}" stroke="#8a9aa0"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-Z}" stroke="#8a9aa0"/><text x="${L+(W-L-R)/2}" y="${H-8}" text-anchor="middle" fill="#172d3b" font-size="15">Standard boxes per day</text><text transform="translate(18 ${T+(H-T-Z)/2}) rotate(-90)" text-anchor="middle" fill="#172d3b" font-size="15">Premium boxes per day</text>`;
+ svg.innerHTML=h;
+}
+
+/* Simple line chart */
+function lineChart(id,{series,xLabel,yLabel,xFmt=v=>num(v),marker=null,vline=null}){
+ const svg=$(id),W=800,H=330,L=70,R=24,T=22,Z=52;
+ const xs=series.flatMap(s=>s.pts.map(p=>p[0])),ys=series.flatMap(s=>s.pts.map(p=>p[1]));
+ const x0=Math.min(...xs),x1=Math.max(...xs);
+ let y0=Math.min(...ys),y1=Math.max(...ys);const pad=Math.max(20,(y1-y0)*.12);
+ const step=[10,20,25,50,100,200,250,500].find(v=>(y1-y0+2*pad)/v<=6)||1000;
+ y0=Math.max(0,Math.floor((y0-pad)/step)*step);y1=Math.ceil((y1+pad)/step)*step;
+ const X=v=>L+(v-x0)/(x1-x0)*(W-L-R),Y=v=>H-Z-(v-y0)/(y1-y0)*(H-T-Z);
+ let h='';
+ for(let yv=y0;yv<=y1+1e-9;yv+=step)h+=`<line x1="${L}" y1="${Y(yv)}" x2="${W-R}" y2="${Y(yv)}" stroke="#edf1f2"/><text x="${L-10}" y="${Y(yv)+4}" text-anchor="end" font-size="13" fill="#63717a">€${num(yv,0)}</text>`;
+ for(let i=0;i<=4;i++){const xv=x0+(x1-x0)*i/4;h+=`<text x="${X(xv)}" y="${H-Z+21}" text-anchor="middle" font-size="13" fill="#63717a">${xFmt(xv)}</text>`;}
+ if(vline!==null&&vline.x>=x0&&vline.x<=x1)h+=`<line x1="${X(vline.x)}" y1="${T}" x2="${X(vline.x)}" y2="${H-Z}" stroke="#5d6b72" stroke-dasharray="4,4"/><text x="${Math.min(W-R-4,X(vline.x)+6)}" y="${T+14}" font-size="13" fill="#172d3b" text-anchor="${X(vline.x)>W-180?'end':'start'}">${vline.label}</text>`;
+ for(const s of series)h+=`<polyline fill="none" stroke="${s.color}" stroke-width="3" ${s.dash?'stroke-dasharray="'+s.dash+'"':''} points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`;
+ if(marker)h+=`<circle cx="${X(marker.x)}" cy="${Y(marker.y)}" r="7" fill="#ad3f47" stroke="white" stroke-width="2"/><text x="${Math.min(W-R-130,Math.max(L+8,X(marker.x)+12))}" y="${Math.max(T+14,Y(marker.y)-12)}" font-size="14" font-weight="600" fill="#ad3f47">${marker.label}</text>`;
+ h+=`<line x1="${L}" y1="${H-Z}" x2="${W-R}" y2="${H-Z}" stroke="#8a9aa0"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-Z}" stroke="#8a9aa0"/><text x="${L+(W-L-R)/2}" y="${H-8}" text-anchor="middle" font-size="14" fill="#172d3b">${xLabel}</text><text transform="translate(16 ${T+(H-T-Z)/2}) rotate(-90)" text-anchor="middle" font-size="14" fill="#172d3b">${yLabel}</text>`;
+ svg.innerHTML=h;
+}
+
+/* 2. Make a plan */
+function drawManual(){
+ const {s,p,reveal}=state,valid=3*s+6*p<=240&&2*s+p<=100,best=solve(240,100);
+ $('manualSVal').textContent=s;$('manualPVal').textContent=p;$('manualValue').textContent=euros(6*s+9*p);
+ $('manualStatus').className='status '+(valid?'good':'bad');
+ $('manualStatus').textContent=valid?'Feasible: fits both limits':'Not feasible: a limit is exceeded';
+ $('manualResources').innerHTML=resourceHTML(s,p,240,100);
+ $('revealButton').textContent=reveal?'Hide best plan':'Reveal best plan';
+ plot('manualPlot',{point:{s,p},best:reveal?best:null});
+ $('manualInsight').innerHTML=reveal?`<strong>Best plan: 40 standard + 20 premium = €420 per day.</strong> It uses every preparation and packing minute. Premium only earns €360; standard only earns €300.`
+  :valid?`<strong>Your plan earns ${euros(6*s+9*p)}.</strong> Can your team find a feasible plan that earns more?`:'<strong>Reduce production until both bars are within their limits.</strong>';
+}
+function setGuess(s,p){state.s=s;state.p=p;$('manualS').value=s;$('manualP').value=p;drawManual();}
+
+/* 3. Best plan and sensitivity */
+const SENS={
+ prep:{label:'Preparation minutes',key:'B',min:120,max:480,step:5,xFmt:v=>num(v,0),unit:' min'},
+ pack:{label:'Packing minutes',key:'K',min:60,max:160,step:1,xFmt:v=>num(v,0),unit:' min'},
+ cs:{label:'Standard box contribution (€)',key:'cs',min:2,max:12,step:.25,xFmt:v=>'€'+num(v),unit:''},
+ cp:{label:'Premium box contribution (€)',key:'cp',min:3,max:15,step:.25,xFmt:v=>'€'+num(v),unit:''}
+};
+function drawLP(){
+ const {B,K,cs,cp}=state,best=solve(B,K,cs,cp),change=best.value-420;
+ $('lpPrepVal').textContent=B+' min';$('lpPackVal').textContent=K+' min';$('lpCsVal').textContent=euros(cs);$('lpCpVal').textContent=euros(cp);
+ $('lpS').textContent=num(best.s);$('lpP').textContent=num(best.p);$('lpValue').textContent=euros(best.value);
+ $('lpChange').textContent=Math.abs(change)<1e-6?'€0':eurosSigned(change);$('lpChange').className=change>1e-6?'up':change<-1e-6?'down':'';
+ $('lpFormula').innerHTML=`max ${num(cs)}s + ${num(cp)}p<br>3s + 6p ≤ ${B}<br>2s + p ≤ ${K}<br>s, p ≥ 0`;
+ plot('lpPlot',{B,K,cs,cp,best,value:best.value});
+ $('lpResources').innerHTML=resourceHTML(best.s,best.p,B,K);
+ const prepV=solve(B+1,K,cs,cp).value-best.value,packV=solve(B,K+1,cs,cp).value-best.value;
+ $('prepMinute').textContent=prepV>1e-6?'+'+euros(prepV):'€0 (spare)';
+ $('packMinute').textContent=packV>1e-6?'+'+euros(packV):'€0 (spare)';
+ let msg=`<strong>Best plan: ${num(best.s)} standard + ${num(best.p)} premium = ${euros(best.value)} per day.</strong> `;
+ if(Math.abs(change)<1e-6&&B===240&&K===100&&cs===6&&cp===9)msg+='This is the base case. 90 extra preparation minutes × €1.33 ≈ €120, the most the extra block is worth (tab 4).';
+ else if(Math.abs(change)<1e-6)msg+='Profit did not change: this input is not what limits the plan right now.';
+ else msg+=`That is ${eurosSigned(change)} compared with the base plan.`;
+ $('lpInsight').innerHTML=msg;
+ drawSens();
+}
+function drawSens(){
+ const cfg=SENS[state.sens],pts=[];
+ for(let x=cfg.min;x<=cfg.max+1e-9;x+=cfg.step){const o={B:state.B,K:state.K,cs:state.cs,cp:state.cp};o[cfg.key]=x;pts.push([x,solve(o.B,o.K,o.cs,o.cp).value]);}
+ const cur=state[cfg.key],curV=solve(state.B,state.K,state.cs,state.cp).value;
+ lineChart('sensChart',{series:[{pts,color:'#1d8277'}],xLabel:cfg.label,yLabel:'Best daily profit',xFmt:cfg.xFmt,marker:{x:cur,y:curV,label:'Now: '+euros(curV)}});
+ $('sensButtons').innerHTML=Object.entries(SENS).map(([k,c])=>`<button class="small-button ${k===state.sens?'active':''}" onclick="state.sens='${k}';drawSens()">${c.label.replace(' (€)','')}</button>`).join('');
+ $('sensNote').textContent='Other inputs stay at their current slider values. Where the line flattens, more of this input no longer adds profit, because another limit binds.';
+}
+
+/* 4. Extra capacity */
+function drawShift(){
+ const {fee,block}=state,a=solve(240,100,6,9,true),b=solve(240+block,100,6,9,true),net=b.value-fee,breakEven=b.value-a.value;
+ const tie=Math.abs(net-a.value)<1e-6,book=net>a.value+1e-6,best=book?b:a;
+ $('extraFeeVal').textContent=euros(fee);$('extraMinVal').textContent=block+' min';
+ $('noValue').textContent=euros(a.value);$('yesValue').textContent=euros(net);
+ $('noPlan').textContent=`${a.s} standard · ${a.p} premium`;
+ $('yesPlan').textContent=`${b.s} standard · ${b.p} premium · ${euros(b.value)} before the ${euros(fee)} fee`;
+ $('noChoice').className='choice'+(!book?' best':'');$('yesChoice').className='choice'+(book||tie?' best':'');
+ $('shiftDecision').className='status '+(book?'good':tie?'good':'bad');
+ $('shiftDecision').textContent=tie?'Either choice gives the same profit':book?'Book the extra block':'Do not book: keep today’s capacity';
+ $('shiftResources').innerHTML=resourceHTML(best.s,best.p,book?240+block:240,100);
+ $('shiftFormula').innerHTML=`max 6s + 9p − ${fee}z<br>3s + 6p ≤ 240 + ${block}z<br>2s + p ≤ 100<br>s, p: whole boxes<br>z ∈ {0, 1}`;
+ $('shiftInsight').innerHTML=`<strong>Highest fee worth paying for ${block} minutes: ${euros(breakEven)}.</strong> At ${euros(fee)} the block ${book?'adds '+euros(net-a.value)+' per day':tie?'breaks even':'loses '+euros(a.value-net)+' per day'}.`;
+ const fees=[];for(let f=0;f<=200;f+=5)fees.push(f);
+ lineChart('feeChart',{series:[{pts:fees.map(f=>[f,a.value]),color:'#376d9a'},{pts:fees.map(f=>[f,b.value-f]),color:'#1d8277'}],xLabel:'Block fee (€)',yLabel:'Net daily profit',xFmt:v=>'€'+num(v,0),marker:{x:fee,y:Math.max(net,a.value),label:'Fee '+euros(fee)},vline:{x:breakEven,label:'Break-even '+euros(breakEven)}});
+ plot('shiftPlot',{B:book?240+block:240,K:100,expanded:240+block,whole:true,best});
+}
+
+/* Navigation */
+function setScene(n){state.scene=n;document.querySelectorAll('#catering .scene').forEach(e=>e.classList.toggle('active',e.id==='scene'+n));
+ document.querySelectorAll('#cTabs button').forEach(e=>e.classList.toggle('active',+e.dataset.scene===n));
+ if(n===1)drawManual();if(n===2)drawLP();if(n===3)drawShift();document.getElementById('catering').scrollIntoView({behavior:'smooth'});}
+function resetScene(n){
+ if(n===1){state.reveal=false;setGuess(BASE.s,BASE.p);}
+ if(n===2){Object.assign(state,{B:240,K:100,cs:6,cp:9});$('lpPrep').value=240;$('lpPack').value=100;$('lpCs').value=6;$('lpCp').value=9;drawLP();}
+ if(n===3){Object.assign(state,{fee:80,block:90});$('extraFee').value=80;$('extraMin').value=90;drawShift();}
+}
+drawManual();drawLP();drawShift();
+
+</script>
+<script>
+(function(){
+
+/* ---------- Data (same as the notebook) ---------- */
+const cap={old:300,green:350}, dem={D:300,C:200};
+const cost={oD:5,oC:5,gD:6,gC:9}, co2={oD:10,oC:7,gD:3,gC:6};
+const NAMED=[{id:'A',name:'A · Cheapest',c:2700,e:3000},{id:'B',name:'B · Balanced',c:2800,e:2300},{id:'C',name:'C · Greenest',c:3000,e:2250}];
+const state={w:0.5};
+const $=id=>document.getElementById('bk-'+id);
+const fmt=n=>{const r=Math.round(n);return (r===0?0:r).toLocaleString('en-IE');};
+const euro=n=>'€'+fmt(n);
+
+/* Decisions a = Old→Dublin, b = Old→Cork; Green sends the rest. */
+function plansFromVertices(){
+ const L=[[-1,0,0],[0,-1,0],[1,0,dem.D],[0,1,dem.C],[1,1,cap.old],[-1,-1,cap.green-dem.D-dem.C]]; // p·a + q·b ≤ r
+ const ok=(a,b)=>L.every(([p,q,r])=>p*a+q*b<=r+1e-7);
+ const out=[];
+ for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+  const [p1,q1,r1]=L[i],[p2,q2,r2]=L[j],det=p1*q2-q1*p2; if(Math.abs(det)<1e-12)continue;
+  const a=(r1*q2-q1*r2)/det,b=(p1*r2-r1*p2)/det;
+  if(ok(a,b)&&!out.some(v=>Math.abs(v.a-a)+Math.abs(v.b-b)<1e-6)) out.push({a,b});
+ }
+ return out.map(({a,b})=>{const x={oD:a,oC:b,gD:dem.D-a,gC:dem.C-b};
+  const c=Object.keys(x).reduce((s,k)=>s+cost[k]*x[k],0),e=Object.keys(x).reduce((s,k)=>s+co2[k]*x[k],0);
+  const named=NAMED.find(n=>Math.abs(n.c-c)<1e-6&&Math.abs(n.e-e)<1e-6);
+  return {x,c,e,id:named?named.id:null,name:named?named.name:'Other'};});
+}
+const PLANS=plansFromVertices();
+function best(w){const score=p=>w*p.c+(1-w)*p.e;const m=Math.min(...PLANS.map(score));return PLANS.filter(p=>score(p)<=m+1e-6);}
+
+/* ---------- Weight strip ---------- */
+function drawStrip(){
+ const W=900,L=20,R=20,y=42,h=46,X=v=>L+v*(W-L-R);
+ // segments by sampling
+ const segs=[];let cur=null;
+ for(let i=0;i<=1000;i++){const w=i/1000,b=best(w);const id=b.length===1?b[0].id:null;if(!id)continue;
+  if(!cur||cur.id!==id){cur={id,from:w,to:w};segs.push(cur);}else cur.to=w;}
+ const col={A:'#376d9a',B:'#1d8277',C:'#7aa84a'};
+ let s='';
+ segs.forEach((g,i)=>{const x1=X(i===0?0:(segs[i-1].to+g.from)/2),x2=X(i===segs.length-1?1:(g.to+segs[i+1].from)/2);
+  s+=`<rect x="${x1}" y="${y}" width="${x2-x1}" height="${h}" fill="${col[g.id]}" opacity=".9"/>`;
+  const name=NAMED.find(n=>n.id===g.id).name;
+  s+=`<text x="${(x1+x2)/2}" y="${y+h/2+5}" text-anchor="middle" fill="#fff" font-size="${x2-x1>140?15:13}" font-weight="700">${x2-x1>140?name:g.id}</text>`;
+  if(i>0){const t=(segs[i-1].to+g.from)/2;s+=`<line x1="${X(t)}" y1="${y-6}" x2="${X(t)}" y2="${y+h+6}" stroke="#172d3b" stroke-width="1.5"/><text x="${X(t)}" y="${y+h+24}" text-anchor="middle" font-size="13" fill="#172d3b">w = ${t.toFixed(3).replace(/0+$/,'').replace(/\.$/,'')}</text>`;}
+ });
+ s+=`<text x="${X(0)}" y="${y+h+24}" font-size="12" fill="#5d6b72">0 · CO₂ only</text><text x="${X(1)}" y="${y+h+24}" text-anchor="end" font-size="12" fill="#5d6b72">1 · cost only</text>`;
+ const mx=X(state.w);
+ s+=`<path d="M${mx-9} ${y-20} L${mx+9} ${y-20} L${mx} ${y-6} Z" fill="#ad3f47"/><text x="${Math.min(W-60,Math.max(60,mx))}" y="${y-24}" text-anchor="middle" font-size="13" font-weight="700" fill="#ad3f47">your w = ${state.w.toFixed(2)}</text>`;
+ $('strip').innerHTML=s;
+}
+
+/* ---------- Trade-off chart ---------- */
+function drawChart(win){
+ const W=560,H=400,L=78,R=18,T=18,B=52;
+ const effP=PLANS.filter(p=>p.id),es=effP.map(p=>p.e),cs=effP.map(p=>p.c);
+ const e0=Math.floor((Math.min(...es)-450)/250)*250,e1=Math.ceil((Math.max(...es)+150)/250)*250;
+ const c0=Math.floor((Math.min(...cs)-60)/100)*100,c1=Math.ceil((Math.max(...cs)+60)/100)*100;
+ const X=e=>L+(e1-e)/(e1-e0)*(W-L-R), Y=c=>H-B-(c-c0)/(c1-c0)*(H-T-B); // greener to the right
+ let s=`<defs><clipPath id="bk-clipc"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}"/></clipPath></defs>`;
+ for(let e=e0;e<=e1;e+=250)s+=`<line x1="${X(e)}" y1="${T}" x2="${X(e)}" y2="${H-B}" stroke="#edf1f2"/><text x="${X(e)}" y="${H-B+20}" text-anchor="middle" font-size="12" fill="#63717a">${fmt(e)}</text>`;
+ for(let c=c0;c<=c1;c+=100)s+=`<line x1="${L}" y1="${Y(c)}" x2="${W-R}" y2="${Y(c)}" stroke="#edf1f2"/><text x="${L-8}" y="${Y(c)+4}" text-anchor="end" font-size="12" fill="#63717a">€${fmt(c)}</text>`;
+ // equal-score line through the best plan: w·c + (1−w)·e = V
+ const w=state.w,p=win[0],V=w*p.c+(1-w)*p.e;
+ s+='<g clip-path="url(#bk-clipc)">';
+ if(w>1e-9){const cAt=e=>(V-(1-w)*e)/w;s+=`<line x1="${X(e0)}" y1="${Y(cAt(e0))}" x2="${X(e1)}" y2="${Y(cAt(e1))}" stroke="#8359a1" stroke-width="2.4" stroke-dasharray="7,5"/>`;}
+ else s+=`<line x1="${X(V)}" y1="${T}" x2="${X(V)}" y2="${H-B}" stroke="#8359a1" stroke-width="2.4" stroke-dasharray="7,5"/>`;
+ s+='</g>';
+ const eff=['A','B','C'].map(id=>PLANS.find(q=>q.id===id));
+ s+=`<polyline fill="none" stroke="#1d8277" stroke-width="3" points="${eff.map(q=>X(q.e)+','+Y(q.c)).join(' ')}"/>`;
+ const lab={A:[12,26,'start'],B:[14,26,'start'],C:[-14,4,'end']};
+ eff.forEach(q=>{const on=win.some(z=>z.id===q.id);const [dx,dy,an]=lab[q.id];
+  s+=`<circle cx="${X(q.e)}" cy="${Y(q.c)}" r="${on?10:7}" fill="${on?'#ad3f47':'#1d8277'}" stroke="#fff" stroke-width="2"/>`;
+  s+=`<text x="${X(q.e)+dx}" y="${Y(q.c)+dy}" text-anchor="${an}" font-size="13" font-weight="${on?700:500}" fill="${on?'#ad3f47':'#172d3b'}">${q.id}: ${euro(q.c)} · ${fmt(q.e)} kg</text>`;});
+ s+=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#8a9aa0"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="#8a9aa0"/>
+ <text x="${L+(W-L-R)/2}" y="${H-10}" text-anchor="middle" font-size="13" fill="#172d3b">Daily CO₂ (kg)  →  greener</text>
+ <text transform="translate(14 ${T+(H-T-B)/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#172d3b">Daily cost (€)</text>`;
+ $('chart').innerHTML=s;
+}
+
+/* ---------- Main ---------- */
+function draw(){
+ const w=state.w,win=best(w),p=win[0],A=PLANS.find(q=>q.id==='A');
+ $('wVal').textContent=w.toFixed(2);$('wCo2').textContent=(1-w).toFixed(2);
+ $('lambda').textContent=w<1e-9?'unlimited (CO₂ only)':w>1-1e-9?'€0 per kg (cost only)':'€'+((1-w)/w).toFixed(2)+' per kg of CO₂';
+ $('formula').innerHTML=`min ${w.toFixed(2)}·Z₁ + ${(1-w).toFixed(2)}·Z₂<br>Z₁ = 5x<sub>OD</sub> + 5x<sub>OC</sub> + 6x<sub>GD</sub> + 9x<sub>GC</sub><br>Z₂ = 10x<sub>OD</sub> + 7x<sub>OC</sub> + 3x<sub>GD</sub> + 6x<sub>GC</sub>`;
+ $('plan').textContent=win.length>1?'Tie: '+win.map(q=>q.id).join(' and '):p.name;
+ $('cost').textContent=euro(p.c);$('co2').textContent=fmt(p.e)+' kg';
+ const dc=p.c-A.c,de=A.e-p.e;
+ $('vs').textContent=dc===0&&de===0?'Same plan':`+${euro(dc)} · −${fmt(de)} kg`;
+ const x=p.x,oldSent=x.oD+x.oC,greenSent=x.gD+x.gC;
+ $('flows').innerHTML=`<tr><th>From</th><th>Dublin</th><th>Cork</th><th>Sent / capacity</th></tr>
+ <tr><td>Old bakery</td><td>${fmt(x.oD)}</td><td>${fmt(x.oC)}</td><td class="${oldSent>=cap.old-1e-6?'full':''}">${fmt(oldSent)} / ${cap.old}</td></tr>
+ <tr><td>Green bakery</td><td>${fmt(x.gD)}</td><td>${fmt(x.gC)}</td><td class="${greenSent>=cap.green-1e-6?'full':''}">${fmt(greenSent)} / ${cap.green}</td></tr>`;
+ const msg={A:'<strong>Cost matters most.</strong> The Old bakery is used to the full, and Green only tops up Dublin.',
+  B:'<strong>The balanced plan.</strong> Green serves all of Dublin, where it saves the most CO₂ (7 kg per crate). It wins for any w from 0.2 to 0.875, so it is a robust choice.',
+  C:'<strong>CO₂ matters most.</strong> Green also sends 50 crates to Cork. That saves only 1 kg per crate but costs €4 more, so the last 50 kg are expensive.'};
+ $('insight').innerHTML=win.length>1?`<strong>Exactly at the switch point:</strong> plans ${win.map(q=>q.id).join(' and ')} have the same weighted score. Any move of the slider breaks the tie.`:msg[p.id];
+ drawStrip();drawChart(win);
+}
+function setW(v){state.w=v;$('w').value=v;draw();}
+window.bk={setW,draw};
+draw();
+
+})();
+</script>
+<script>
+function openProblem(p){
+ ['catering','bakery'].forEach(k=>{const on=k===p;document.getElementById(k).classList.toggle('active',on);const c=document.getElementById('case-'+k);c.classList.toggle('active',on);c.setAttribute('aria-selected',on);});
+ document.getElementById('emptyHint').hidden=true;
+ if(p==='catering'){setScene(state.scene??0);} else {bk.draw();}
+ document.getElementById(p).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setBScene(n){
+ document.querySelectorAll('#bakery .bscene').forEach(e=>e.classList.toggle('active',e.id==='bscene'+n));
+ document.querySelectorAll('#bTabs button').forEach(e=>e.classList.toggle('active',+e.dataset.bscene===n));
+ if(n===1)bk.draw();
+ document.getElementById('bakery').scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
